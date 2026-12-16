@@ -25,6 +25,13 @@ Open http://localhost:3000.
 
 ## Deploy
 
-The included GitHub Actions workflow (`.github/workflows/deploy.yml`) builds the app as a static site and publishes it to GitHub Pages on every push to `main`. The site is served at `https://<user>.github.io/<repo>/`.
+This site is statically deployed from the `gh-pages` branch and served at `https://shouryawired.github.io/zenith/`. To publish an updated build:
+
+```bash
+BUILD_MODE=export NEXT_PUBLIC_BASE_PATH=/zenith npm run build
+# then commit the contents of ./out to the gh-pages branch and push
+```
+
+Note: a GitHub Actions workflow (auto-deploy on push) can be added instead, but workflow files must be added through the GitHub UI or a token with the `workflow` scope.
 
 Data is per-browser and per-origin — keep using the same domain to keep your data, and export a backup from Settings from time to time.
