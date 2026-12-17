@@ -11,6 +11,11 @@ export const PALETTE = [
 
 export type Priority = "low" | "medium" | "high";
 
+export type Recurrence = "daily" | "weekly" | "monthly";
+
+/** Persisted state shape version — bump when the shape changes (see state.ts migrations). */
+export const STATE_VERSION = 1;
+
 export interface Project {
   id: string;
   name: string;
@@ -24,6 +29,7 @@ export interface Task {
   projectId: string | null;
   priority: Priority;
   dueDate: string | null; // YYYY-MM-DD
+  recurrence: Recurrence | null; // when set, completing spawns the next occurrence
   completed: boolean;
   completedAt: string | null; // ISO
   createdAt: string;

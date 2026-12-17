@@ -3,7 +3,8 @@
 import React, { useMemo, useState } from "react";
 import { AddTaskForm, TaskRow } from "@/components/tasks";
 import { Icon } from "@/components/icons";
-import { Button, ConfirmDialog, EmptyState, IconButton, Modal, PageLoading } from "@/components/ui";
+import { Button, EmptyState, IconButton, Modal, PageLoading } from "@/components/ui";
+import { useUndo } from "@/components/Toast";
 import { todayStr } from "@/lib/date";
 import { useStore } from "@/lib/store";
 import { PALETTE, type Task } from "@/lib/types";
@@ -54,8 +55,8 @@ export default function TasksPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 md:px-10">
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Tasks</h1>
-      <p className="mt-1 text-sm text-zinc-500">Everything you want to get done, in one place.</p>
+      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Tasks</h1>
+      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Everything you want to get done, in one place.</p>
 
       <div className="mt-6">
         <AddTaskForm />
@@ -68,7 +69,8 @@ export default function TasksPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tasks"
-            className="h-8 w-full rounded-lg border border-zinc-200 bg-white pl-8 pr-3 text-xs text-zinc-700 outline-none placeholder:text-zinc-400 focus:border-indigo-400"
+            aria-label="Search tasks"
+            className="h-8 w-full rounded-lg border border-zinc-200 bg-white pl-8 pr-3 text-xs text-zinc-700 outline-none placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:focus:border-indigo-500"
           />
         </div>
 
@@ -87,7 +89,7 @@ export default function TasksPage() {
           <button
             type="button"
             onClick={() => setProjectsOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-300 px-2.5 py-1 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
+            className="inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-300 px-2.5 py-1 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700 dark:border-zinc-600 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-200"
           >
             <Icon name="plus" className="h-3 w-3" />
             Projects
@@ -97,7 +99,7 @@ export default function TasksPage() {
         <button
           type="button"
           onClick={() => setShowCompleted(!showCompleted)}
-          className="ml-auto text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-700"
+          className="ml-auto text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
         >
           {showCompleted ? "Hide completed" : "Show completed"}
         </button>
@@ -115,12 +117,16 @@ export default function TasksPage() {
             return (
               <div key={s.key} className="mt-5">
                 <div className="mb-1.5 flex items-center gap-2 px-0.5">
-                  <h3 className={`text-[11px] font-semibold uppercase tracking-wider ${s.tone === "rose" ? "text-rose-500" : "text-zinc-400"}`}>
+                  <h3
+                    className={`text-[11px] font-semibold uppercase tracking-wider ${
+                      s.tone === "rose" ? "text-rose-500 dark:text-rose-400" : "text-zinc-400 dark:text-zinc-500"
+                    }`}
+                  >
                     {s.title}
                   </h3>
-                  <span className="text-[11px] text-zinc-300">{list.length}</span>
+                  <span className="text-[11px] text-zinc-300 dark:text-zinc-600">{list.length}</span>
                 </div>
-                <div className="rounded-xl border border-zinc-200 bg-white px-4">
+                <div className="rounded-xl border border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-900">
                   {list.map((task) => (
                     <TaskRow key={task.id} task={task} />
                   ))}
@@ -142,10 +148,10 @@ export default function TasksPage() {
           {showCompleted && groups.completed.length > 0 && (
             <div className="mt-5">
               <div className="mb-1.5 flex items-center gap-2 px-0.5">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Completed</h3>
-                <span className="text-[11px] text-zinc-300">{groups.completed.length}</span>
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Completed</h3>
+                <span className="text-[11px] text-zinc-300 dark:text-zinc-600">{groups.completed.length}</span>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white px-4">
+              <div className="rounded-xl border border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-900">
                 {groups.completed.map((task) => (
                   <TaskRow key={task.id} task={task} />
                 ))}
@@ -177,8 +183,8 @@ function FilterChip({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
         active
-          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-          : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-700"
+          ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300"
+          : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-200"
       }`}
     >
       {dot && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dot }} />}
@@ -189,10 +195,9 @@ function FilterChip({
 
 function ProjectManager({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { state, dispatch } = useStore();
+  const { runWithUndo } = useUndo();
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>(PALETTE[0]);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const projectToDelete = state.projects.find((p) => p.id === confirmId) ?? null;
 
   return (
     <Modal open={open} onClose={onClose} title="Projects">
@@ -201,20 +206,33 @@ function ProjectManager({ open, onClose }: { open: boolean; onClose: () => void 
         {state.projects.map((p) => (
           <div key={p.id} className="flex items-center gap-3 rounded-lg px-1 py-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
-            <span className="flex-1 text-sm text-zinc-700">{p.name}</span>
-            <span className="text-[11px] text-zinc-300">{state.tasks.filter((x) => x.projectId === p.id).length} tasks</span>
-            <IconButton icon="trash" label={`Delete ${p.name}`} danger onClick={() => setConfirmId(p.id)} />
+            <span className="flex-1 text-sm text-zinc-700 dark:text-zinc-300">{p.name}</span>
+            <span className="text-[11px] text-zinc-300 dark:text-zinc-600">{state.tasks.filter((x) => x.projectId === p.id).length} tasks</span>
+            <IconButton
+              icon="trash"
+              label={`Delete ${p.name}`}
+              danger
+              onClick={() => {
+                const project = p;
+                runWithUndo({
+                  label: `Project "${p.name}" deleted`,
+                  perform: () => dispatch({ type: "DELETE_PROJECT", id: project.id }),
+                  restore: () => dispatch({ type: "RESTORE_PROJECT", project }),
+                });
+              }}
+            />
           </div>
         ))}
       </div>
 
-      <div className="mt-4 border-t border-zinc-100 pt-4">
+      <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
         <div className="flex items-center gap-2">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="New project name"
-            className="h-8 flex-1 rounded-lg border border-zinc-200 px-2.5 text-xs text-zinc-700 outline-none placeholder:text-zinc-400 focus:border-indigo-400"
+            aria-label="New project name"
+            className="h-8 flex-1 rounded-lg border border-zinc-200 px-2.5 text-xs text-zinc-700 outline-none placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:focus:border-indigo-500"
           />
           <Button
             className="px-2.5 py-1 text-xs"
@@ -234,23 +252,14 @@ function ProjectManager({ open, onClose }: { open: boolean; onClose: () => void 
               type="button"
               aria-label={`Pick color ${c}`}
               onClick={() => setColor(c)}
-              className={`h-5 w-5 rounded-full transition-transform ${color === c ? "scale-110 ring-2 ring-zinc-400 ring-offset-2" : "hover:scale-110"}`}
+              className={`h-5 w-5 rounded-full transition-transform ${
+                color === c ? "scale-110 ring-2 ring-zinc-400 ring-offset-2 dark:ring-zinc-500 dark:ring-offset-zinc-900" : "hover:scale-110"
+              }`}
               style={{ backgroundColor: c }}
             />
           ))}
         </div>
       </div>
-
-      <ConfirmDialog
-        open={!!projectToDelete}
-        title="Delete project"
-        message={projectToDelete ? `"${projectToDelete.name}" will be deleted. Its tasks will move to "No project".` : ""}
-        onCancel={() => setConfirmId(null)}
-        onConfirm={() => {
-          if (confirmId) dispatch({ type: "DELETE_PROJECT", id: confirmId });
-          setConfirmId(null);
-        }}
-      />
     </Modal>
   );
 }

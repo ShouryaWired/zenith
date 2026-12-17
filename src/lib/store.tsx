@@ -1,181 +1,41 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useReducer, useState } from "react";
-import { emptyState, seedState, uid } from "./seed";
-import type { AppState, Habit, Note, Priority, Task } from "./types";
+import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef } from "react";
+import { emptyState, seedState } from "./seed";
+import { normalize, reducer, type Action } from "./state";
+import type { AppState } from "./types";
 
-const STORAGE_KEY = "zenith.state.v1";
+export const STORAGE_KEY = "zenith.state.v1";
+const PERSIST_DEBOUNCE_MS = 300;
+const EMPTY = emptyState();
 
-export type Action =
-  | { type: "IMPORT"; state: AppState }
-  | { type: "ADD_TASK"; title: string; projectId: string | null; priority: Priority; dueDate: string | null }
-  | { type: "UPDATE_TASK"; id: string; patch: Partial<Task> }
-  | { type: "TOGGLE_TASK"; id: string }
-  | { type: "DELETE_TASK"; id: string }
-  | { type: "ADD_PROJECT"; name: string; color: string }
-  | { type: "DELETE_PROJECT"; id: string }
-  | { type: "ADD_HABIT"; name: string; icon: string; color: string }
-  | { type: "UPDATE_HABIT"; id: string; patch: Partial<Habit> }
-  | { type: "TOGGLE_HABIT_DAY"; id: string; date: string }
-  | { type: "DELETE_HABIT"; id: string }
-  | { type: "ADD_NOTE"; id?: string; title: string; body: string }
-  | { type: "UPDATE_NOTE"; id: string; patch: Partial<Note> }
-  | { type: "DELETE_NOTE"; id: string }
-  | { type: "CLEAR_ALL" }
-  | { type: "RESET_SAMPLE" };
-
-function reducer(state: AppState, action: Action): AppState {
-  const now = new Date().toISOString();
-  switch (action.type) {
-    case "IMPORT":
-      return action.state;
-    case "ADD_TASK":
-      return {
-        ...state,
-        tasks: [
-          {
-            id: uid(),
-            title: action.title,
-            notes: "",
-            projectId: action.projectId,
-            priority: action.priority,
-            dueDate: action.dueDate,
-            completed: false,
-            completedAt: null,
-            createdAt: now,
-            updatedAt: now,
-          },
-          ...state.tasks,
-        ],
-      };
-    case "UPDATE_TASK":
-      return { ...state, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, ...action.patch, updatedAt: now } : t)) };
-    case "TOGGLE_TASK":
-      return {
-        ...state,
-        tasks: state.tasks.map((t) =>
-          t.id === action.id ? { ...t, completed: !t.completed, completedAt: t.completed ? null : now, updatedAt: now } : t
-        ),
-      };
-    case "DELETE_TASK":
-      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.id) };
-    case "ADD_PROJECT":
-      return { ...state, projects: [...state.projects, { id: uid(), name: action.name, color: action.color }] };
-    case "DELETE_PROJECT":
-      return {
-        ...state,
-        projects: state.projects.filter((p) => p.id !== action.id),
-        tasks: state.tasks.map((t) => (t.projectId === action.id ? { ...t, projectId: null } : t)),
-      };
-    case "ADD_HABIT":
-      return {
-        ...state,
-        habits: [...state.habits, { id: uid(), name: action.name, icon: action.icon, color: action.color, createdAt: now, completions: [] }],
-      };
-    case "UPDATE_HABIT":
-      return { ...state, habits: state.habits.map((h) => (h.id === action.id ? { ...h, ...action.patch } : h)) };
-    case "TOGGLE_HABIT_DAY":
-      return {
-        ...state,
-        habits: state.habits.map((h) => {
-          if (h.id !== action.id) return h;
-          const has = h.completions.includes(action.date);
-          return { ...h, completions: has ? h.completions.filter((c) => c !== action.date) : [...h.completions, action.date] };
-        }),
-      };
-    case "DELETE_HABIT":
-      return { ...state, habits: state.habits.filter((h) => h.id !== action.id) };
-    case "ADD_NOTE":
-      return {
-        ...state,
-        notes: [{ id: action.id ?? uid(), title: action.title, body: action.body, pinned: false, createdAt: now, updatedAt: now }, ...state.notes],
-      };
-    case "UPDATE_NOTE":
-      return { ...state, notes: state.notes.map((n) => (n.id === action.id ? { ...n, ...action.patch, updatedAt: now } : n)) };
-    case "DELETE_NOTE":
-      return { ...state, notes: state.notes.filter((n) => n.id !== action.id) };
-    case "CLEAR_ALL":
-      return emptyState();
-    case "RESET_SAMPLE":
-      return seedState();
-    default:
-      return state;
-  }
-}
-
-/** Defensive parsing for data read from localStorage or imported from a file. */
-export function normalize(raw: unknown): AppState | null {
-  if (!raw || typeof raw !== "object") return null;
-  const p = raw as { tasks?: unknown; projects?: unknown; habits?: unknown; notes?: unknown };
-  if (!Array.isArray(p.tasks) || !Array.isArray(p.projects) || !Array.isArray(p.habits) || !Array.isArray(p.notes)) return null;
-
-  const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
-  const hex = (v: unknown, fallback: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fallback);
-  const dateOr = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
-  const isoOr = (v: unknown) => (typeof v === "string" ? v : null);
-  const prio = (v: unknown): Priority => (v === "low" || v === "high" ? v : "medium");
-  const now = new Date().toISOString();
-
-  return {
-    version: 1,
-    projects: (p.projects as unknown[])
-      .map((x) => x as { id?: unknown; name?: unknown; color?: unknown })
-      .filter((x) => typeof x?.id === "string")
-      .map((x) => ({ id: x.id as string, name: str(x.name, "Untitled"), color: hex(x.color, "#4f46e5") })),
-    tasks: (p.tasks as unknown[])
-      .map((x) => x as Record<string, unknown>)
-      .filter((x) => typeof x?.id === "string")
-      .map((x) => ({
-        id: x.id as string,
-        title: str(x.title, "Untitled"),
-        notes: str(x.notes),
-        projectId: typeof x.projectId === "string" ? x.projectId : null,
-        priority: prio(x.priority),
-        dueDate: dateOr(x.dueDate),
-        completed: x.completed === true,
-        completedAt: isoOr(x.completedAt),
-        createdAt: isoOr(x.createdAt) ?? now,
-        updatedAt: isoOr(x.updatedAt) ?? now,
-      })),
-    habits: (p.habits as unknown[])
-      .map((x) => x as Record<string, unknown>)
-      .filter((x) => typeof x?.id === "string")
-      .map((x) => ({
-        id: x.id as string,
-        name: str(x.name, "Habit"),
-        icon: str(x.icon, "check"),
-        color: hex(x.color, "#4f46e5"),
-        createdAt: isoOr(x.createdAt) ?? now,
-        completions: Array.isArray(x.completions)
-          ? (x.completions as unknown[]).filter((c): c is string => typeof c === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c))
-          : [],
-      })),
-    notes: (p.notes as unknown[])
-      .map((x) => x as Record<string, unknown>)
-      .filter((x) => typeof x?.id === "string")
-      .map((x) => ({
-        id: x.id as string,
-        title: str(x.title, "Untitled"),
-        body: str(x.body),
-        pinned: x.pinned === true,
-        createdAt: isoOr(x.createdAt) ?? now,
-        updatedAt: isoOr(x.updatedAt) ?? now,
-      })),
-  };
-}
-
-interface StoreValue {
+interface StateValue {
   state: AppState;
-  dispatch: React.Dispatch<Action>;
   hydrated: boolean;
 }
 
-const StoreContext = createContext<StoreValue | null>(null);
+const StateContext = createContext<StateValue | null>(null);
+const DispatchContext = createContext<React.Dispatch<Action> | null>(null);
 
+/**
+ * Owns the app state.
+ * - The reducer starts with `null` (not yet hydrated) and pages render a
+ *   skeleton until the first IMPORT lands; no extra "hydrated" setState needed.
+ * - Writes to localStorage are debounced and flushed when the tab is hidden,
+ *   so a burst of note edits is one write instead of one per keystroke.
+ * - A `storage` listener keeps open tabs in sync without feedback loops.
+ */
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, emptyState());
-  const [hydrated, setHydrated] = useState(false);
+  const [state, dispatch] = useReducer(reducer, null);
+  const hydrated = state !== null;
+  const stateRef = useRef<AppState | null>(null);
 
+  // Keep the latest state reachable from listeners and the flush handler.
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // Load once from localStorage (falls back to sample data on first visit).
   useEffect(() => {
     let loaded: AppState | null = null;
     try {
@@ -185,24 +45,86 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       loaded = null;
     }
     dispatch({ type: "IMPORT", state: loaded ?? seedState() });
-    setHydrated(true);
   }, []);
 
+  // Persist (debounced).
   useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // storage unavailable — the app still works in memory
-    }
-  }, [state, hydrated]);
+    if (!state) return;
+    const timer = setTimeout(() => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current));
+      } catch {
+        // storage unavailable — the app still works in memory
+      }
+    }, PERSIST_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
 
-  const value = useMemo(() => ({ state, dispatch, hydrated }), [state, hydrated]);
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  // Never lose the tail of a debounced write when the tab goes away.
+  useEffect(() => {
+    const flush = () => {
+      const latest = stateRef.current;
+      if (!latest) return;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(latest));
+      } catch {
+        /* ignore */
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  // Cross-tab sync: react to writes from other tabs, ignore our own echo.
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      const current = stateRef.current;
+      if (e.key !== STORAGE_KEY || e.newValue == null || !current) return;
+      try {
+        const next = normalize(JSON.parse(e.newValue));
+        if (!next) return;
+        if (JSON.stringify(next) === JSON.stringify(current)) return;
+        dispatch({ type: "IMPORT", state: next });
+      } catch {
+        /* malformed write in another tab — keep what we have */
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const value = useMemo<StateValue>(() => ({ state: state ?? EMPTY, hydrated }), [state, hydrated]);
+  return (
+    <StateContext.Provider value={value}>
+      <DispatchContext.Provider value={dispatch}>{children}</DispatchContext.Provider>
+    </StateContext.Provider>
+  );
 }
 
-export function useStore(): StoreValue {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error("useStore must be used within StoreProvider");
+/** State + hydration flag. Components that only dispatch should use useAppDispatch instead. */
+export function useAppState(): StateValue {
+  const ctx = useContext(StateContext);
+  if (!ctx) throw new Error("useAppState must be used within StoreProvider");
   return ctx;
+}
+
+/** Dispatch-only subscription — does not re-render on state changes. */
+export function useAppDispatch(): React.Dispatch<Action> {
+  const ctx = useContext(DispatchContext);
+  if (!ctx) throw new Error("useAppDispatch must be used within StoreProvider");
+  return ctx;
+}
+
+/** Convenience hook for components that need both. */
+export function useStore() {
+  const { state, hydrated } = useAppState();
+  const dispatch = useAppDispatch();
+  return { state, dispatch, hydrated };
 }

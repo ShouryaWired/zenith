@@ -1,4 +1,5 @@
 import { addDays, toDateStr, todayStr } from "./date";
+import { STATE_VERSION } from "./types";
 import type { AppState, Task } from "./types";
 
 export function uid(): string {
@@ -28,18 +29,18 @@ export function seedState(): AppState {
   ];
 
   const tasks: Task[] = [
-    { id: uid(), title: "Book dentist appointment", notes: "", projectId: "p-health", priority: "medium", dueDate: d(-2), completed: false, completedAt: null, createdAt: isoDaysAgo(-5), updatedAt: isoDaysAgo(-2) },
-    { id: uid(), title: "Finish quarterly goals draft", notes: "Cover Q1 targets and the migration plan.", projectId: "p-work", priority: "high", dueDate: t, completed: false, completedAt: null, createdAt: isoDaysAgo(-1), updatedAt: now },
-    { id: uid(), title: "Reply to Priya about the weekend plan", notes: "", projectId: "p-personal", priority: "medium", dueDate: t, completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "30 min treadmill run", notes: "", projectId: "p-health", priority: "low", dueDate: t, completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "Prepare notes for the 1:1 with Arjun", notes: "", projectId: "p-work", priority: "medium", dueDate: d(1), completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "Ship v0.3 of the side project", notes: "Auth flow + empty states.", projectId: "p-personal", priority: "high", dueDate: d(3), completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "Design review with the team", notes: "", projectId: "p-work", priority: "medium", dueDate: d(5), completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "Brainstorm ideas for the blog redesign", notes: "", projectId: "p-personal", priority: "low", dueDate: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "Read Designing Data-Intensive Applications, ch. 5", notes: "", projectId: "p-learning", priority: "low", dueDate: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
-    { id: uid(), title: "Set up automated backups", notes: "", projectId: "p-personal", priority: "medium", dueDate: d(-1), completed: true, completedAt: isoDaysAgo(-1, 18), createdAt: isoDaysAgo(-6), updatedAt: isoDaysAgo(-1, 18) },
-    { id: uid(), title: "Pay the electricity bill", notes: "", projectId: "p-personal", priority: "high", dueDate: t, completed: true, completedAt: isoDaysAgo(0, 9), createdAt: isoDaysAgo(-3), updatedAt: isoDaysAgo(0, 9) },
-    { id: uid(), title: "Water the plants", notes: "", projectId: "p-personal", priority: "low", dueDate: t, completed: true, completedAt: isoDaysAgo(0, 12), createdAt: now, updatedAt: isoDaysAgo(0, 12) },
+    { id: uid(), title: "Book dentist appointment", notes: "", projectId: "p-health", priority: "medium", dueDate: d(-2), recurrence: null, completed: false, completedAt: null, createdAt: isoDaysAgo(-5), updatedAt: isoDaysAgo(-2) },
+    { id: uid(), title: "Pay the electricity bill", notes: "", projectId: "p-personal", priority: "high", dueDate: t, recurrence: "monthly", completed: false, completedAt: null, createdAt: isoDaysAgo(-3), updatedAt: now },
+    { id: uid(), title: "Finish quarterly goals draft", notes: "Cover Q1 targets and the migration plan.", projectId: "p-work", priority: "high", dueDate: t, recurrence: null, completed: false, completedAt: null, createdAt: isoDaysAgo(-1), updatedAt: now },
+    { id: uid(), title: "Reply to Priya about the weekend plan", notes: "", projectId: "p-personal", priority: "medium", dueDate: t, recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "30 min treadmill run", notes: "", projectId: "p-health", priority: "low", dueDate: t, recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "Prepare notes for the 1:1 with Arjun", notes: "", projectId: "p-work", priority: "medium", dueDate: d(1), recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "Ship v0.3 of the side project", notes: "Auth flow + empty states.", projectId: "p-personal", priority: "high", dueDate: d(3), recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "Design review with the team", notes: "", projectId: "p-work", priority: "medium", dueDate: d(5), recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "Brainstorm ideas for the blog redesign", notes: "", projectId: "p-personal", priority: "low", dueDate: null, recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "Read Designing Data-Intensive Applications, ch. 5", notes: "", projectId: "p-learning", priority: "low", dueDate: null, recurrence: null, completed: false, completedAt: null, createdAt: now, updatedAt: now },
+    { id: uid(), title: "Set up automated backups", notes: "", projectId: "p-personal", priority: "medium", dueDate: d(-1), recurrence: null, completed: true, completedAt: isoDaysAgo(-1, 18), createdAt: isoDaysAgo(-6), updatedAt: isoDaysAgo(-1, 18) },
+    { id: uid(), title: "Water the plants", notes: "", projectId: "p-personal", priority: "low", dueDate: t, recurrence: null, completed: true, completedAt: isoDaysAgo(0, 12), createdAt: now, updatedAt: isoDaysAgo(0, 12) },
   ];
 
   const habits = [
@@ -76,9 +77,9 @@ export function seedState(): AppState {
     },
   ];
 
-  return { version: 1, projects, tasks, habits, notes };
+  return { version: STATE_VERSION, projects, tasks, habits, notes };
 }
 
 export function emptyState(): AppState {
-  return { version: 1, projects: [], tasks: [], habits: [], notes: [] };
+  return { version: STATE_VERSION, projects: [], tasks: [], habits: [], notes: [] };
 }
