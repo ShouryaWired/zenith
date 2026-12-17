@@ -4,6 +4,8 @@ A calm, offline-first personal workspace for **tasks, habits and notes**. No acc
 
 **Live:** <https://zenith-shouryawired.vercel.app> (auto-deployed from `main`) · also on [GitHub Pages](https://shouryawired.github.io/zenith/)
 
+![Quick add via the command palette, then dark mode](docs/screenshots/demo.gif)
+
 | Light | Dark |
 | --- | --- |
 | ![Dashboard in light mode](docs/screenshots/dashboard-light.png) | ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) |
