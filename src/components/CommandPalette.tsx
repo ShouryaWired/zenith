@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "./icons";
 import { applyTheme } from "./ThemeToggle";
-import { useAppDispatch } from "@/lib/store";
+import { useAppDispatch, useAppState } from "@/lib/store";
 import { todayStr } from "@/lib/date";
 
 interface Item {
@@ -20,6 +20,7 @@ const PAGES: { href: string; label: string; icon: IconName; keys: string }[] = [
   { href: "/tasks", label: "Tasks", icon: "tasks", keys: "g t" },
   { href: "/habits", label: "Habits", icon: "repeat", keys: "g h" },
   { href: "/notes", label: "Notes", icon: "note", keys: "g n" },
+  { href: "/insights", label: "Insights", icon: "chart", keys: "g i" },
   { href: "/settings", label: "Settings", icon: "settings", keys: "g s" },
 ];
 
@@ -51,9 +52,32 @@ function goNewNote(router: ReturnType<typeof useRouter>) {
   else router.push("/notes");
 }
 
+/** Open a task's detail panel from anywhere. */
+function goOpenTask(router: ReturnType<typeof useRouter>, id: string) {
+  try {
+    sessionStorage.setItem("zenith.open-task", id);
+  } catch {
+    /* ignore */
+  }
+  if (currentPath() === "/tasks") window.dispatchEvent(new CustomEvent("zenith:open-task", { detail: id }));
+  else router.push("/tasks");
+}
+
+/** Open a note in the editor from anywhere. */
+function goOpenNote(router: ReturnType<typeof useRouter>, id: string) {
+  try {
+    sessionStorage.setItem("zenith.open-note", id);
+  } catch {
+    /* ignore */
+  }
+  if (currentPath() === "/notes") window.dispatchEvent(new CustomEvent("zenith:open-note", { detail: id }));
+  else router.push("/notes");
+}
+
 export default function CommandPalette() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const { state, hydrated } = useAppState();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -95,8 +119,33 @@ export default function CommandPalette() {
       label: "Toggle dark mode",
       run: () => applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark"),
     });
-    return q ? out.filter((i) => i.id === "add-task" || i.label.toLowerCase().includes(q)) : out;
-  }, [query, dispatch, router]);
+    const commands = q ? out.filter((i) => i.id === "add-task" || i.label.toLowerCase().includes(q)) : out;
+    // Unified search: jump straight to matching tasks and notes.
+    if (q && hydrated) {
+      const tasks = state.tasks.filter((t) => t.title.toLowerCase().includes(q) || t.notes.toLowerCase().includes(q)).slice(0, 5);
+      const notes = state.notes
+        .filter((n) => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q) || n.tags.some((t) => t.toLowerCase().includes(q)))
+        .slice(0, 5);
+      return [
+        ...commands,
+        ...tasks.map((t): Item => ({
+          id: `task-${t.id}`,
+          icon: t.completed ? "check" : "tasks",
+          label: t.title,
+          hint: "task",
+          run: () => goOpenTask(router, t.id),
+        })),
+        ...notes.map((n): Item => ({
+          id: `note-${n.id}`,
+          icon: "note",
+          label: n.title || "Untitled",
+          hint: "note",
+          run: () => goOpenNote(router, n.id),
+        })),
+      ];
+    }
+    return commands;
+  }, [query, dispatch, router, state.tasks, state.notes, hydrated]);
 
   // Open with Cmd/Ctrl+K, toggle from anywhere.
   useEffect(() => {
@@ -196,7 +245,7 @@ export default function CommandPalette() {
               setActive(0);
             }}
             onKeyDown={onInputKey}
-            placeholder="Type a command, or a task to add…"
+            placeholder="Search tasks, notes or commands…"
             autoFocus
             aria-label="Command palette"
             className="h-12 flex-1 bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
@@ -224,10 +273,10 @@ export default function CommandPalette() {
               {item.hint && <span className="shrink-0 text-[11px] text-zinc-400">{item.hint}</span>}
             </button>
           ))}
-          {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-zinc-400">No matching command</p>}
+          {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-zinc-400">No matches</p>}
         </div>
         <div className="border-t border-zinc-100 px-4 py-2 text-[10px] text-zinc-400 dark:border-zinc-800">
-          ↑↓ navigate · ↵ run · esc close
+          ↑↓ navigate · ↵ run · esc close · searches tasks &amp; notes
         </div>
       </div>
     </div>

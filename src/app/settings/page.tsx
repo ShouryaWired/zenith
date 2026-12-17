@@ -11,12 +11,13 @@ import { useStore } from "@/lib/store";
 import type { AppState } from "@/lib/types";
 
 const SHORTCUTS: { keys: string; label: string }[] = [
-  { keys: "⌘K / Ctrl+K", label: "Open the command palette (also /)" },
+  { keys: "⌘K / Ctrl+K", label: "Open the command palette (also /) — it searches tasks and notes" },
   { keys: "n", label: "New task" },
   { keys: "g d", label: "Go to Dashboard" },
   { keys: "g t", label: "Go to Tasks" },
   { keys: "g h", label: "Go to Habits" },
   { keys: "g n", label: "Go to Notes" },
+  { keys: "g i", label: "Go to Insights" },
   { keys: "g s", label: "Go to Settings" },
 ];
 

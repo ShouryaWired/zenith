@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/tasks", label: "Tasks", icon: "tasks" },
   { href: "/habits", label: "Habits", icon: "repeat" },
   { href: "/notes", label: "Notes", icon: "note" },
+  { href: "/insights", label: "Insights", icon: "chart" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 

@@ -1,8 +1,8 @@
 import { todayStr } from "./date";
 import { isRecurrence, nextDueDate } from "./recurrence";
 import { emptyState, seedState, uid } from "./seed";
-import type { AppState, Habit, Note, Priority, Project, Recurrence, Task } from "./types";
-import { STATE_VERSION } from "./types";
+import type { AppState, Habit, HabitSchedule, Note, Priority, Project, Recurrence, Task } from "./types";
+import { STATE_VERSION, isHabitSchedule } from "./types";
 
 export { STATE_VERSION };
 
@@ -23,7 +23,7 @@ export type Action =
   | { type: "ADD_PROJECT"; name: string; color: string }
   | { type: "DELETE_PROJECT"; id: string }
   | { type: "RESTORE_PROJECT"; project: Project }
-  | { type: "ADD_HABIT"; name: string; icon: string; color: string }
+  | { type: "ADD_HABIT"; name: string; icon: string; color: string; schedule?: HabitSchedule }
   | { type: "UPDATE_HABIT"; id: string; patch: Partial<Habit> }
   | { type: "TOGGLE_HABIT_DAY"; id: string; date: string }
   | { type: "DELETE_HABIT"; id: string }
@@ -40,7 +40,15 @@ export type Action =
  * MIGRATIONS[1] turns a v1 document into a v2 document, and so on.
  * normalize() runs every step up to STATE_VERSION before validating fields.
  */
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {};
+const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {
+  // v1 -> v2: habits gained a `schedule`, notes gained `tags`.
+  // Both default to the pre-v2 behavior (daily habits, untagged notes).
+  1: (raw) => ({
+    ...raw,
+    habits: Array.isArray(raw.habits) ? raw.habits.map((h) => (h && typeof h === "object" ? { ...(h as object), schedule: { kind: "daily" } } : h)) : raw.habits,
+    notes: Array.isArray(raw.notes) ? raw.notes.map((n) => (n && typeof n === "object" ? { ...(n as object), tags: [] } : n)) : raw.notes,
+  }),
+};
 
 /** Gate raw input by version and run it forward through the migrations. */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> | null {
@@ -57,7 +65,7 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> |
     if (!step) return null; // no upgrade path — treat as unusable
     data = step(data);
   }
-  return data;
+  return { ...data, version: STATE_VERSION };
 }
 
 /** Defensive parsing for data read from localStorage or imported from a file. */
@@ -73,6 +81,10 @@ export function normalize(raw: unknown): AppState | null {
   const dateOr = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   const isoOr = (v: unknown) => (typeof v === "string" ? v : null);
   const prio = (v: unknown): Priority => (v === "low" || v === "high" ? v : "medium");
+  const tags = (v: unknown): string[] =>
+    Array.isArray(v)
+      ? [...new Set(v.filter((t): t is string => typeof t === "string").map((t) => t.trim()).filter(Boolean))].slice(0, 8)
+      : [];
   const now = new Date().toISOString();
 
   return {
@@ -109,6 +121,7 @@ export function normalize(raw: unknown): AppState | null {
         completions: Array.isArray(x.completions)
           ? (x.completions as unknown[]).filter((c): c is string => typeof c === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c))
           : [],
+        schedule: isHabitSchedule(x.schedule) ? x.schedule : { kind: "daily" },
       })),
     notes: (p.notes as unknown[])
       .map((x) => x as Record<string, unknown>)
@@ -118,6 +131,7 @@ export function normalize(raw: unknown): AppState | null {
         title: str(x.title, "Untitled"),
         body: str(x.body),
         pinned: x.pinned === true,
+        tags: tags(x.tags),
         createdAt: isoOr(x.createdAt) ?? now,
         updatedAt: isoOr(x.updatedAt) ?? now,
       })),
@@ -182,7 +196,10 @@ export function reducer(state: AppState | null, action: Action): AppState | null
     case "ADD_HABIT":
       return {
         ...state,
-        habits: [...state.habits, { id: uid(), name: action.name, icon: action.icon, color: action.color, createdAt: now, completions: [] }],
+        habits: [
+          ...state.habits,
+          { id: uid(), name: action.name, icon: action.icon, color: action.color, createdAt: now, completions: [], schedule: action.schedule ?? { kind: "daily" } },
+        ],
       };
     case "UPDATE_HABIT":
       return { ...state, habits: state.habits.map((h) => (h.id === action.id ? { ...h, ...action.patch } : h)) };
@@ -202,7 +219,10 @@ export function reducer(state: AppState | null, action: Action): AppState | null
     case "ADD_NOTE":
       return {
         ...state,
-        notes: [{ id: action.id ?? uid(), title: action.title, body: action.body, pinned: false, createdAt: now, updatedAt: now }, ...state.notes],
+        notes: [
+          { id: action.id ?? uid(), title: action.title, body: action.body, pinned: false, tags: [], createdAt: now, updatedAt: now },
+          ...state.notes,
+        ],
       };
     case "UPDATE_NOTE":
       return { ...state, notes: state.notes.map((n) => (n.id === action.id ? { ...n, ...action.patch, updatedAt: now } : n)) };

@@ -2,17 +2,18 @@
 
 import React, { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
-import { HABIT_ICONS, HabitCard, HabitEditModal } from "@/components/habits";
+import { HABIT_ICONS, HabitCard, HabitEditModal, ScheduleEditor } from "@/components/habits";
 import { Button, EmptyState, PageLoading } from "@/components/ui";
 import { addDays, startOfWeek, todayStr } from "@/lib/date";
 import { useStore } from "@/lib/store";
-import { PALETTE } from "@/lib/types";
+import { PALETTE, type HabitSchedule } from "@/lib/types";
 
 export default function HabitsPage() {
   const { state, dispatch, hydrated } = useStore();
   const [name, setName] = useState("");
   const [icon, setIcon] = useState<IconName>(HABIT_ICONS[0]);
   const [color, setColor] = useState<string>(PALETTE[0]);
+  const [schedule, setSchedule] = useState<HabitSchedule>({ kind: "daily" });
   const [editing, setEditing] = useState<string | null>(null);
 
   if (!hydrated) return <PageLoading />;
@@ -24,8 +25,9 @@ export default function HabitsPage() {
   function addHabit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    dispatch({ type: "ADD_HABIT", name: name.trim(), icon, color });
+    dispatch({ type: "ADD_HABIT", name: name.trim(), icon, color, schedule });
     setName("");
+    setSchedule({ kind: "daily" });
   }
 
   return (
@@ -53,35 +55,38 @@ export default function HabitsPage() {
             Add habit
           </Button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-          {HABIT_ICONS.map((ic) => (
-            <button
-              key={ic}
-              type="button"
-              onClick={() => setIcon(ic)}
-              aria-label={`Icon ${ic}`}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-                icon === ic
-                  ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
-                  : "border-zinc-200 text-zinc-400 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-500"
-              }`}
-            >
-              <Icon name={ic} className="h-4 w-4" />
-            </button>
-          ))}
-          <span className="mx-1 h-5 w-px bg-zinc-200 dark:bg-zinc-700" />
-          {PALETTE.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Pick color ${c}`}
-              onClick={() => setColor(c)}
-              className={`h-6 w-6 rounded-full transition-transform ${
-                color === c ? "scale-110 ring-2 ring-zinc-400 ring-offset-2 dark:ring-zinc-500 dark:ring-offset-zinc-900" : "hover:scale-110"
-              }`}
-              style={{ backgroundColor: c }}
-            />
-          ))}
+        <div className="mt-3 space-y-2.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {HABIT_ICONS.map((ic) => (
+              <button
+                key={ic}
+                type="button"
+                onClick={() => setIcon(ic)}
+                aria-label={`Icon ${ic}`}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                  icon === ic
+                    ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
+                    : "border-zinc-200 text-zinc-400 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-500"
+                }`}
+              >
+                <Icon name={ic} className="h-4 w-4" />
+              </button>
+            ))}
+            <span className="mx-1 h-5 w-px bg-zinc-200 dark:bg-zinc-700" />
+            {PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Pick color ${c}`}
+                onClick={() => setColor(c)}
+                className={`h-6 w-6 rounded-full transition-transform ${
+                  color === c ? "scale-110 ring-2 ring-zinc-400 ring-offset-2 dark:ring-zinc-500 dark:ring-offset-zinc-900" : "hover:scale-110"
+                }`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+          <ScheduleEditor schedule={schedule} onChange={setSchedule} />
         </div>
       </form>
 

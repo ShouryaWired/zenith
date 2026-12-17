@@ -1,6 +1,6 @@
 import { addDays, toDateStr, todayStr } from "./date";
 import { STATE_VERSION } from "./types";
-import type { AppState, Task } from "./types";
+import type { AppState, Habit, Note, Task } from "./types";
 
 export function uid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -43,19 +43,20 @@ export function seedState(): AppState {
     { id: uid(), title: "Water the plants", notes: "", projectId: "p-personal", priority: "low", dueDate: t, recurrence: null, completed: true, completedAt: isoDaysAgo(0, 12), createdAt: now, updatedAt: isoDaysAgo(0, 12) },
   ];
 
-  const habits = [
-    { id: uid(), name: "Drink 8 glasses of water", icon: "droplet", color: "#0891b2", createdAt: isoDaysAgo(-30), completions: [d(-5), d(-4), d(-3), d(-2), d(-1), t] },
-    { id: uid(), name: "Read 20 pages", icon: "book", color: "#ca8a04", createdAt: isoDaysAgo(-30), completions: [d(-3), d(-2), d(-1), t] },
-    { id: uid(), name: "Stretch break", icon: "activity", color: "#059669", createdAt: isoDaysAgo(-30), completions: [d(-6), d(-4), d(-2), d(-1)] },
-    { id: uid(), name: "Journal before bed", icon: "moon", color: "#7c3aed", createdAt: isoDaysAgo(-30), completions: [d(-2), d(-1), t] },
+  const habits: Habit[] = [
+    { id: uid(), name: "Drink 8 glasses of water", icon: "droplet", color: "#0891b2", createdAt: isoDaysAgo(-30), completions: [d(-5), d(-4), d(-3), d(-2), d(-1), t], schedule: { kind: "daily" } },
+    { id: uid(), name: "Read 20 pages", icon: "book", color: "#ca8a04", createdAt: isoDaysAgo(-30), completions: [d(-3), d(-2), d(-1), t], schedule: { kind: "daily" } },
+    { id: uid(), name: "Stretch break", icon: "activity", color: "#059669", createdAt: isoDaysAgo(-30), completions: [d(-6), d(-4), d(-2), d(-1)], schedule: { kind: "weekly", days: [0, 2, 4] } },
+    { id: uid(), name: "Journal before bed", icon: "moon", color: "#7c3aed", createdAt: isoDaysAgo(-30), completions: [d(-2), d(-1), t], schedule: { kind: "timesPerWeek", count: 5 } },
   ];
 
-  const notes = [
+  const notes: Note[] = [
     {
       id: uid(),
       title: "Welcome to Zenith",
       pinned: true,
-      body: "Everything here lives in your browser — no account, no sync.\n\n- Add tasks from the dashboard or the Tasks page\n- Track habits and build streaks\n- Capture quick thoughts in Notes\n\nUse Settings to export a backup or clear this sample data.",
+      tags: ["getting-started"],
+      body: "Everything here lives in **your browser** — no account, no sync.\n\n## The basics\n\n- Add tasks from the dashboard or the Tasks page\n- Track habits and build streaks\n- Capture quick thoughts in Notes — with `markdown` and #tags\n\n> Tip: press `⌘K` anywhere for the command palette.\n\nUse Settings to export a backup or clear this sample data.",
       createdAt: isoDaysAgo(-1, 20),
       updatedAt: isoDaysAgo(-1, 20),
     },
@@ -63,6 +64,7 @@ export function seedState(): AppState {
       id: uid(),
       title: "Reading list 2027",
       pinned: false,
+      tags: ["books"],
       body: "1. Designing Data-Intensive Applications — in progress\n2. Thinking in Systems\n3. The Pragmatic Programmer (re-read)\n4. Atomic Habits",
       createdAt: isoDaysAgo(-4),
       updatedAt: isoDaysAgo(-2, 15),
@@ -71,6 +73,7 @@ export function seedState(): AppState {
       id: uid(),
       title: "Retro takeaways",
       pinned: false,
+      tags: ["work", "team"],
       body: "- Ship smaller slices, more often\n- Cut recurring meeting time by 20%\n- Write the changelog before the code",
       createdAt: isoDaysAgo(-6),
       updatedAt: isoDaysAgo(-3, 11),

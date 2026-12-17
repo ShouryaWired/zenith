@@ -31,7 +31,9 @@ export type IconName =
   | "upload"
   | "alert"
   | "clock"
-  | "sparkles";
+  | "sparkles"
+  | "chart"
+  | "tag";
 
 const PATHS: Record<string, ReactNode> = {
   plus: (
@@ -209,6 +211,20 @@ const PATHS: Record<string, ReactNode> = {
   ),
   sparkles: (
     <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+  ),
+  chart: (
+    <>
+      <path d="M4 20v-6" />
+      <path d="M10 20V6" />
+      <path d="M16 20v-9" />
+      <path d="M22 20H2" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M12.6 2.6 21.4 11.4a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L2.6 12.6A2 2 0 0 1 2 11.2V4a2 2 0 0 1 2-2h7.2a2 2 0 0 1 1.4.6z" />
+      <path d="M7.5 7.5h.01" />
+    </>
   ),
 };
 

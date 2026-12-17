@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { AddTaskForm, TaskRow } from "@/components/tasks";
+import React, { useEffect, useMemo, useState } from "react";
+import { AddTaskForm, TaskEditModal, TaskRow } from "@/components/tasks";
 import { Icon } from "@/components/icons";
 import { Button, EmptyState, IconButton, Modal, PageLoading } from "@/components/ui";
 import { useUndo } from "@/components/Toast";
@@ -19,6 +19,26 @@ export default function TasksPage() {
   const [projectFilter, setProjectFilter] = useState("all");
   const [showCompleted, setShowCompleted] = useState(true);
   const [projectsOpen, setProjectsOpen] = useState(false);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+
+  // "Open task" from the command palette: a flag after navigating here, or an event when already here.
+  useEffect(() => {
+    const consumeFlag = () => {
+      try {
+        const id = sessionStorage.getItem("zenith.open-task");
+        if (id) {
+          sessionStorage.removeItem("zenith.open-task");
+          setOpenTaskId(id);
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    consumeFlag();
+    const open = (e: Event) => setOpenTaskId((e as CustomEvent<string>).detail);
+    window.addEventListener("zenith:open-task", open);
+    return () => window.removeEventListener("zenith:open-task", open);
+  }, []);
 
   const groups = useMemo<Groups>(() => {
     if (!hydrated) return EMPTY_GROUPS;
@@ -44,6 +64,8 @@ export default function TasksPage() {
   }, [state.tasks, query, projectFilter, hydrated]);
 
   if (!hydrated) return <PageLoading />;
+
+  const paletteTask = state.tasks.find((t) => t.id === openTaskId) ?? null;
 
   const sections: { key: SectionKey; title: string; tone?: "rose" }[] = [
     { key: "overdue", title: "Overdue", tone: "rose" },
@@ -161,6 +183,7 @@ export default function TasksPage() {
         </>
       )}
 
+      {paletteTask && <TaskEditModal task={paletteTask} onClose={() => setOpenTaskId(null)} />}
       <ProjectManager open={projectsOpen} onClose={() => setProjectsOpen(false)} />
     </div>
   );

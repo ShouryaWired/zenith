@@ -18,7 +18,7 @@ afterEach(() => {
 
 function validState(): AppState {
   return {
-    version: 1,
+    version: 2,
     projects: [{ id: "p1", name: "Work", color: "#2563eb" }],
     tasks: [
       {
@@ -35,14 +35,41 @@ function validState(): AppState {
         updatedAt: "2026-12-01T10:00:00.000Z",
       },
     ],
-    habits: [{ id: "h1", name: "Read", icon: "book", color: "#ca8a04", createdAt: "2026-11-01T10:00:00.000Z", completions: [TODAY] }],
-    notes: [{ id: "n1", title: "Note", body: "hello", pinned: true, createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z" }],
+    habits: [
+      {
+        id: "h1",
+        name: "Read",
+        icon: "book",
+        color: "#ca8a04",
+        createdAt: "2026-11-01T10:00:00.000Z",
+        completions: [TODAY],
+        schedule: { kind: "timesPerWeek", count: 3 },
+      },
+    ],
+    notes: [
+      { id: "n1", title: "Note", body: "hello", pinned: true, tags: ["work"], createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z" },
+    ],
   };
 }
 
 describe("migrate", () => {
   it("accepts the current version", () => {
-    expect(migrate({ version: 1 })).toEqual({ version: 1 });
+    expect(migrate({ version: STATE_VERSION })).toEqual({ version: STATE_VERSION });
+  });
+
+  it("upgrades a v1 document to v2 (habits gain a schedule, notes gain tags)", () => {
+    const out = migrate({
+      version: 1,
+      habits: [{ id: "h1", completions: [TODAY] }, { id: "h2", completions: [] }, "garbage"],
+      notes: [{ id: "n1", body: "x" }, null],
+    }) as { habits: unknown[]; notes: unknown[]; version: number };
+    expect(out.version).toBe(2);
+    expect(out.habits).toEqual([
+      { id: "h1", completions: [TODAY], schedule: { kind: "daily" } },
+      { id: "h2", completions: [], schedule: { kind: "daily" } },
+      "garbage",
+    ]);
+    expect(out.notes).toEqual([{ id: "n1", body: "x", tags: [] }, null]);
   });
 
   it("rejects data with no version", () => {
@@ -67,6 +94,19 @@ describe("normalize", () => {
     expect(out!.tasks[0].recurrence).toBe("monthly");
   });
 
+  it("normalizes a v1 document into a full v2 state", () => {
+    const out = normalize({
+      version: 1,
+      projects: [],
+      tasks: [],
+      habits: [{ id: "h1", name: "Read", icon: "book", color: "#ca8a04", createdAt: "2026-11-01T10:00:00.000Z", completions: [TODAY] }],
+      notes: [{ id: "n1", title: "Note", body: "x", createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z" }],
+    });
+    expect(out!.version).toBe(2);
+    expect(out!.habits[0].schedule).toEqual({ kind: "daily" });
+    expect(out!.notes[0].tags).toEqual([]);
+  });
+
   it("returns null for garbage input", () => {
     expect(normalize(null)).toBeNull();
     expect(normalize(undefined)).toBeNull();
@@ -82,7 +122,7 @@ describe("normalize", () => {
 
   it("repairs malformed fields", () => {
     const out = normalize({
-      version: 1,
+      version: 2,
       projects: [
         { id: "p1", name: 123, color: "not-a-color" },
         { name: "no id — dropped" },
@@ -110,9 +150,10 @@ describe("normalize", () => {
           color: "#ca8a04",
           createdAt: "2026-11-01T10:00:00.000Z",
           completions: [TODAY, "not-a-date", 42, "2026-12-15"],
+          schedule: { kind: "weekly", days: [0, 2, 2, 9, "x"] }, // invalid -> daily
         },
       ],
-      notes: [{ id: "n1", title: "Note", body: "x", pinned: "true", createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z" }],
+      notes: [{ id: "n1", title: "Note", body: "x", pinned: "true", tags: ["  keep ", 42, "keep", "", "drop"], createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z" }],
     });
     expect(out).not.toBeNull();
     expect(out!.projects).toHaveLength(1);
@@ -127,7 +168,9 @@ describe("normalize", () => {
     expect(t.completed).toBe(false);
     expect(t.createdAt).toBeTruthy();
     expect(out!.habits[0].completions).toEqual([TODAY, "2026-12-15"]);
+    expect(out!.habits[0].schedule).toEqual({ kind: "daily" });
     expect(out!.notes[0].pinned).toBe(false);
+    expect(out!.notes[0].tags).toEqual(["keep", "drop"]);
   });
 
   it("keeps a valid recurrence value", () => {
@@ -136,9 +179,16 @@ describe("normalize", () => {
     expect(out!.tasks[0].recurrence).toBe("monthly");
   });
 
+  it("keeps a valid schedule and repairs invalid tags", () => {
+    const s = validState();
+    const out = normalize(s);
+    expect(out!.habits[0].schedule).toEqual({ kind: "timesPerWeek", count: 3 });
+    expect(out!.notes[0].tags).toEqual(["work"]);
+  });
+
   it("drops items without string ids", () => {
     const out = normalize({
-      version: 1,
+      version: 2,
       projects: [],
       tasks: [{ id: "t1", title: "keep" }, { title: "no id" }, { id: 42, title: "numeric id" }],
       habits: [],

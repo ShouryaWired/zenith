@@ -13,8 +13,33 @@ export type Priority = "low" | "medium" | "high";
 
 export type Recurrence = "daily" | "weekly" | "monthly";
 
+/**
+ * How often a habit is meant to be done.
+ * - daily: every day
+ * - weekly: only on the given weekdays (0 = Monday … 6 = Sunday)
+ * - timesPerWeek: no fixed days, just N times per week
+ */
+export type HabitSchedule = { kind: "daily" } | { kind: "weekly"; days: number[] } | { kind: "timesPerWeek"; count: number };
+
+/** Type guard used by normalize() before a schedule reaches the reducer/UI. */
+export function isHabitSchedule(v: unknown): v is HabitSchedule {
+  if (!v || typeof v !== "object") return false;
+  const s = v as Record<string, unknown>;
+  if (s.kind === "daily") return true;
+  if (s.kind === "weekly") {
+    return (
+      Array.isArray(s.days) &&
+      s.days.length > 0 &&
+      s.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) &&
+      new Set(s.days).size === s.days.length
+    );
+  }
+  if (s.kind === "timesPerWeek") return typeof s.count === "number" && Number.isInteger(s.count) && s.count >= 1 && s.count <= 7;
+  return false;
+}
+
 /** Persisted state shape version — bump when the shape changes (see state.ts migrations). */
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 export interface Project {
   id: string;
@@ -43,6 +68,7 @@ export interface Habit {
   color: string; // hex
   createdAt: string;
   completions: string[]; // YYYY-MM-DD list
+  schedule: HabitSchedule; // v2 — when the habit is meant to happen
 }
 
 export interface Note {
@@ -50,6 +76,7 @@ export interface Note {
   title: string;
   body: string;
   pinned: boolean;
+  tags: string[]; // v2 — free-form labels, rendered as chips and searchable
   createdAt: string;
   updatedAt: string;
 }

@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { EmptyState, PageLoading, StatCard } from "@/components/ui";
 import { completedThisWeek } from "@/lib/tasks";
 import { fmtTodayFull, greeting, relativeTime, todayStr } from "@/lib/date";
-import { currentStreak, habitDoneToday } from "@/lib/habits";
+import { currentStreak, habitDoneToday, streakUnit } from "@/lib/habits";
 import { useStore } from "@/lib/store";
 
 export default function DashboardPage() {
@@ -21,7 +21,9 @@ export default function DashboardPage() {
   const doneToday = state.tasks.filter((x) => x.completed && (x.completedAt ?? "").slice(0, 10) === t);
   const habitsDone = state.habits.filter(habitDoneToday);
   const weekCompletedCount = completedThisWeek(state.tasks);
-  const topStreak = state.habits.reduce((m, h) => Math.max(m, currentStreak(h)), 0);
+  const topStreakHabit = state.habits.reduce((best, h) => (currentStreak(h) > currentStreak(best) ? h : best), state.habits[0]);
+  const topStreak = topStreakHabit ? currentStreak(topStreakHabit) : 0;
+  const topStreakUnit = topStreakHabit ? streakUnit(topStreakHabit) : "day";
   const recentNotes = [...state.notes]
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 3);
@@ -49,7 +51,11 @@ export default function DashboardPage() {
           progress={state.habits.length > 0 ? habitsDone.length / state.habits.length : 0}
         />
         <StatCard label="Done this week" value={String(weekCompletedCount)} />
-        <StatCard label="Best streak" value={topStreak > 0 ? `${topStreak}d` : "—"} sub={topStreak > 0 ? "keep it going" : undefined} />
+        <StatCard
+          label="Best streak"
+          value={topStreak > 0 ? `${topStreak}${topStreakUnit === "week" ? "w" : "d"}` : "—"}
+          sub={topStreak > 0 ? "keep it going" : undefined}
+        />
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -104,6 +110,7 @@ export default function DashboardPage() {
                 {state.habits.map((h) => {
                   const done = habitDoneToday(h);
                   const streak = currentStreak(h);
+                  const unit = streakUnit(h);
                   return (
                     <div key={h.id} className="flex items-center gap-3 rounded-lg px-2 py-2">
                       <span
@@ -116,7 +123,8 @@ export default function DashboardPage() {
                         <span className="block truncate text-sm text-zinc-700 dark:text-zinc-300">{h.name}</span>
                         <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 dark:text-zinc-500">
                           <Icon name="flame" className="h-3 w-3" />
-                          {streak} day{streak === 1 ? "" : "s"}
+                          {streak} {unit}
+                          {streak === 1 ? "" : "s"}
                         </span>
                       </span>
                       <button
