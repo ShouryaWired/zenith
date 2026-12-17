@@ -19,6 +19,8 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: "g n", label: "Go to Notes" },
   { keys: "g i", label: "Go to Insights" },
   { keys: "g s", label: "Go to Settings" },
+  { keys: "x", label: "Toggle the focused task (click a task title to focus it)" },
+  { keys: "enter", label: "Open the focused task's details" },
 ];
 
 export default function SettingsPage() {

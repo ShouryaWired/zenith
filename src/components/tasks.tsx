@@ -112,8 +112,19 @@ export function TaskRow({ task }: { task: Task }) {
   const project = state.projects.find((p) => p.id === task.projectId);
   const due = task.dueDate ? dueLabel(task.dueDate) : null;
 
+  // "x" toggles the task when the row itself is focused (click the title to focus it).
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "x" || e.key === "X") {
+      e.preventDefault();
+      dispatch({ type: "TOGGLE_TASK", id: task.id });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      setEditing(true);
+    }
+  };
+
   return (
-    <div className="group flex items-start gap-3 py-2.5">
+    <div className="group flex items-start gap-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 rounded-lg dark:focus-visible:ring-indigo-500/50" tabIndex={0} onKeyDown={onKeyDown}>
       <button
         type="button"
         onClick={() => dispatch({ type: "TOGGLE_TASK", id: task.id })}
@@ -128,9 +139,14 @@ export function TaskRow({ task }: { task: Task }) {
       </button>
 
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm leading-6 ${task.completed ? "text-zinc-400 line-through dark:text-zinc-600" : "text-zinc-800 dark:text-zinc-200"}`}>
-          {task.title}
-        </p>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          title="Open task details"
+          className="max-w-full truncate rounded text-left text-sm leading-6 transition-colors hover:text-indigo-700 dark:hover:text-indigo-300"
+        >
+          <span className={task.completed ? "text-zinc-400 line-through dark:text-zinc-600" : "text-zinc-800 dark:text-zinc-200"}>{task.title}</span>
+        </button>
         {(project || due || task.notes || task.recurrence) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             {project && <ProjectChip name={project.name} color={project.color} />}

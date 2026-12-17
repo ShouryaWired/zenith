@@ -39,6 +39,8 @@ A calm, offline-first personal workspace for **tasks, habits and notes**. No acc
 | `⌘K` / `Ctrl+K` or `/` | Command palette (also searches tasks and notes) |
 | `n` | New task |
 | `g d` `g t` `g h` `g n` `g i` `g s` | Go to Dashboard / Tasks / Habits / Notes / Insights / Settings |
+| `x` | Toggle the focused task (click a task's title to focus it) |
+| `enter` | Open the focused task's details |
 | `↑↓ ↵ esc` | Navigate the palette |
 
 ## Tech
