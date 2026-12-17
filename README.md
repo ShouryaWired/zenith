@@ -56,11 +56,18 @@ npm run lint     # eslint
 
 ## Deploy
 
-**Vercel (canonical):** the project is connected to this repository — every push to `main` is built with `npm run build` (no env vars needed) and deployed to <https://zenith-shouryawired.vercel.app>. Manual deploys: `npx vercel deploy --prod`.
+**Vercel (canonical):** every push to `main` is built with `npm run build` (no env vars needed) and deployed to <https://zenith-shouryawired.vercel.app>. Manual deploys: `npx vercel deploy --prod`.
 
-**GitHub Pages (secondary):** `.github/workflows/deploy.yml` builds the static export (with the `/zenith` base path) and publishes it via Actions. One-time setup on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The `gh-pages` branch is no longer used.
+**GitHub Pages (secondary):** a static export (built with the `/zenith` base path) is published from the `gh-pages` branch. To rebuild it locally and publish:
 
-CI (`.github/workflows/ci.yml`) runs lint, tests and a build on every PR and push to `main`.
+```bash
+BUILD_MODE=export NEXT_PUBLIC_BASE_PATH=/zenith \
+NEXT_PUBLIC_SITE_URL=https://shouryawired.github.io/zenith npm run build
+touch out/.nojekyll
+# then replace the gh-pages branch with the contents of out/
+```
+
+An Actions-based pipeline (CI on every PR, Pages deployed via `deploy-pages`) is prepared on the `main-with-workflows` branch — merging it needs push credentials with the *Workflows* permission and a one-time switch at **Settings → Pages → Source: GitHub Actions**.
 
 Data is per-browser and per-origin — keep using the same domain to keep your data, and export a backup from Settings from time to time.
 
